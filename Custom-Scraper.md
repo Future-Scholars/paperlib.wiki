@@ -44,27 +44,18 @@ Usually, it is unnecessary to modify this function.
 Let's use the [built-in DOI scraper](https://github.com/GeoffreyChen777/paperlib/blob/d6890001f4923ed7e5c548405cbf8a0bf81ca1ff/packages/preload/repositories/scraper-repository/scrapers/doi.ts#L8) as an example. 
 
 ```javascript
-  preProcess(entityDraft) {
-    const enable = entityDraft.doi !== "" && this.preference.get("doiScraper");
+
+    enable = entityDraft.doi !== "" && this.preference.get("doiScraper");
     const doiID = formatString({
       str: entityDraft.doi,
       removeNewline: true,
       removeWhite: true,
     });
-    const scrapeURL = `https://dx.doi.org/${doiID}`;
-    const headers = {
+    scrapeURL = `https://dx.doi.org/${doiID}`;
+    headers = {
       Accept: "application/json",
     };
 
-    if (enable) {
-      this.sharedState.set(
-        "viewState.processInformation",
-        "Scraping metadata by DOI..."
-      );
-    }
-
-    return { scrapeURL, headers, enable };
-  }
 
 ```
 
@@ -79,7 +70,7 @@ Finally, we send a message to Paperlib that your scraper are going to scrape the
 ## parsingProcess
 
 ```javascript
-  parsingProcess(rawResponse, entityDraft) {
+
     const response = JSON.parse(rawResponse.body);
     const title = response.title;
     const authors = response.author
@@ -115,8 +106,7 @@ Finally, we send a message to Paperlib that your scraper are going to scrape the
         response.publisher
       );
     }
-    return entityDraft;
-  }
+
 
 ```
 
