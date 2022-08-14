@@ -128,3 +128,55 @@ If your args is a stringified JSON object: `{APIKEY: xxxxx}`, you can parse it h
 ```javascript
 const ieeeAPIKey = JSON.parse(this.preference.get("scrapers").find((scraperPref) => scraperPref.name === "ieee").args).APIKEY;
 ```
+
+
+## Use custom scraper to implement auto tagger
+
+This section introduces how to use the custom scraper feature to implement a auto tagger to automatically tag your newly-imported papers.
+<img width="542" alt="Screenshot 2022-08-14 at 17 11 30" src="https://user-images.githubusercontent.com/14183213/184545549-ac694426-80d0-4dab-af53-c4192d625ce5.png">
+
+### Name
+`auto-tagger`
+
+### Args
+`{"semi-supervised":"semi-supervised", "segmentation":"segmentation", "detection":"detection"}`
+
+You can define your own rule: {"keywords":"tag name"}
+
+### preProcess
+```javascript
+enable = !entityDraft.tags && this.getEnable("auto-tagger");
+```
+
+### Parsing Process
+```javascript
+const tagMap = JSON.parse(this.preference.get("scrapers").find((scraperPref) => scraperPref.name === "auto-tagger").args);
+
+const title = entityDraft.title.toLowerCase();
+    
+let autoTags = []
+for (const [key, tag] of Object.entries(tagMap)) {
+
+  if (title.includes(key.toLowerCase())) {
+    autoTags.push(tag)
+  }
+}
+
+const autoTagsStr = autoTags.join('; ')
+
+entityDraft.setValue("tags", autoTagsStr);
+```
+
+### ScrapeImpl
+
+```javascript
+const { scrapeURL, headers, enable } = this.preProcess(
+  entityDraft
+);
+
+if (enable) {
+  return this.parsingProcess('', entityDraft);
+} else {
+  return entityDraft;
+}
+```
