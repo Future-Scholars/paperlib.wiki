@@ -131,6 +131,7 @@ const ieeeAPIKey = JSON.parse(this.preference.get("scrapers").find((scraperPref)
 ## Use custom scraper to implement auto tagger
 
 This section introduces how to use the custom scraper feature to implement a auto tagger to automatically tag your newly-imported papers.
+
 <img width="542" alt="Screenshot 2022-08-14 at 17 11 30" src="https://user-images.githubusercontent.com/14183213/184545549-ac694426-80d0-4dab-af53-c4192d625ce5.png">
 
 ### Name
