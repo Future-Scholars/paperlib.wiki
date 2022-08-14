@@ -14,10 +14,9 @@ Open the preference window, click the scrapers tab, click the `+` button.
 
 ## scrapeImpl
 
-The default `scrapeImpl` is:
+The default `scrapeImpl` function is:
 
 ```javascript
-async function scrapeImpl(this, entityDraft) {
   const { scrapeURL, headers, enable } = this.preProcess(
     entityDraft
   );
@@ -35,7 +34,6 @@ async function scrapeImpl(this, entityDraft) {
   } else {
     return entityDraft;
   }
-}
 ```
 Usually, it is unnecessary to modify this function.
 
