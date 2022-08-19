@@ -174,8 +174,6 @@ const { scrapeURL, headers, enable } = this.preProcess(
 );
 
 if (enable) {
-  return this.parsingProcess('', entityDraft);
-} else {
-  return entityDraft;
+  entityDraft = this.parsingProcess('', entityDraft);
 }
 ```
