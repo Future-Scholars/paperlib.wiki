@@ -1,5 +1,9 @@
 This page introduce how to setup your custom scraper.
 
+# UPDATE REQUIRED !!!
+
+ignore below
+
 My research topic is computer vision, which is only one piece of puzzle of the computer science. If the [builtin metadata scrapers](https://github.com/GeoffreyChen777/paperlib/tree/electron/packages/preload/repositories/scraper-repository/scrapers) are not suitable for your research, you can write your own metadata scraper.
 
 ## Design
@@ -177,3 +181,4 @@ if (enable) {
   entityDraft = this.parsingProcess('', entityDraft);
 }
 ```
+***
