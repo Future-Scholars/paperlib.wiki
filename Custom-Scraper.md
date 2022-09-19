@@ -1,13 +1,10 @@
 This page introduce how to setup your custom scraper.
 
-# UPDATE REQUIRED !!!
 
-ignore below
-
-My research topic is computer vision, which is only one piece of puzzle of the computer science. If the [builtin metadata scrapers](https://github.com/GeoffreyChen777/paperlib/tree/electron/packages/preload/repositories/scraper-repository/scrapers) are not suitable for your research, you can write your own metadata scraper.
+My research topic is computer vision, which is only one piece of puzzle of the computer science. If the [builtin metadata scrapers](https://github.com/GeoffreyChen777/paperlib/tree/master/app/repositories/scraper-repository/scrapers) are not suitable for your research, you can write your own metadata scraper.
 
 ## Design
-A metadata scraper consists of three main functions: `preProcess`, `parsingProcess`, and `scrapeImpl`. The return values of the `preProcess` function usually are three elements: `scrapeURL, headers, enable`. `parsingProcess` parses the response of the database API url `scrapeURL` and assigns metadata to a paper entity draft: `entityDraft`. This `entityDraft` will go through all enabled scrapers and finally be inserted or updated to the Paperlib database. `scrapeImpl` firstly calls the `preProcess`, then does the network requesting, and finally calls the `parsingProcess`.
+A metadata scraper consists of three main functions: `preProcess`, `parsingProcess`, and `scrapeImpl`. The return values of the `preProcess` function usually are three elements: `scrapeURL, headers, enable`. `parsingProcess` parses the response of the database API url `scrapeURL` and assigns metadata to a paper entity draft: `paperEntityDraft`. This `paperEntityDraft` will go through all enabled scrapers and finally be inserted or updated to the Paperlib database. `scrapeImpl` firstly calls the `preProcess`, then does the network requesting, and finally calls the `parsingProcess`.
 
 ## Add a custom scraper
 
@@ -22,22 +19,19 @@ The default `scrapeImpl` function is:
 
 ```javascript
   const { scrapeURL, headers, enable } = this.preProcess(
-    entityDraft
+    paperEntityDraft
   );
 
-  if (enable) {
-    const agent = this.getProxyAgent();
-    let options = {
-      headers: headers,
-      retry: 0,
-      timeout: 5000,
-      agent: agent,
-    };
-    const response = await got(scrapeURL, options);
-    return this.parsingProcess(response, entityDraft);
+  if (enable || force) {
+    const response = (await window.networkTool.get(
+      scrapeURL,
+      headers
+    ));
+    return this.parsingProcess(response, paperEntityDraft);
   } else {
-    return entityDraft;
+    return paperEntityDraft;
   }
+
 ```
 Usually, it is unnecessary to modify this function.
 
@@ -47,21 +41,29 @@ Let's use the [built-in DOI scraper](https://github.com/GeoffreyChen777/paperlib
 
 ```javascript
 
-    enable = entityDraft.doi !== "" && this.preference.get("doiScraper");
+    const enable =
+      paperEntityDraft.doi !== "" &&
+      this.getEnable("doi") &&
+      this.isPreprint(paperEntityDraft);
     const doiID = formatString({
-      str: entityDraft.doi,
+      str: paperEntityDraft.doi,
       removeNewline: true,
       removeWhite: true,
     });
-    scrapeURL = `https://dx.doi.org/${doiID}`;
-    headers = {
+    const scrapeURL = `https://dx.doi.org/${doiID}`;
+    const headers = {
       Accept: "application/json",
     };
 
+    if (enable) {
+      this.stateStore.logState.processLog = `Scraping metadata by DOI ...`;
+    }
+
+    return { scrapeURL, headers, enable };
 
 ```
 
-This function firstly determines whether this scraper should be enabled or not. Here, if the `entityDraft` has a valid `doi` property and you enable this scraper in the preference window, the `enable` would be `true`.
+This function firstly determines whether this scraper should be enabled or not. Here, if the `paperEntityDraft` has a valid `doi` property, you enabled this scraper in the preference window, and this is a preprint paper. the `enable` would be `true`.
 
 After that, we construct the `scrapeURL`. 
 
@@ -73,7 +75,7 @@ Finally, we send a message to Paperlib that your scraper are going to scrape the
 
 ```javascript
 
-    const response = JSON.parse(rawResponse.body);
+    const response = JSON.parse(rawResponse.body)
     const title = response.title;
     const authors = response.author
       .map((author) => {
@@ -91,46 +93,45 @@ Finally, we send a message to Paperlib that your scraper are going to scrape the
     }
     const publication = response["container-title"];
 
-    entityDraft.setValue("title", title);
-    entityDraft.setValue("authors", authors);
-    entityDraft.setValue("pubTime", `${pubTime}`);
-    entityDraft.setValue("pubType", pubType);
-    entityDraft.setValue("publication", publication);
+    paperEntityDraft.setValue("title", title);
+    paperEntityDraft.setValue("authors", authors);
+    paperEntityDraft.setValue("pubTime", `${pubTime}`);
+    paperEntityDraft.setValue("pubType", pubType);
+    paperEntityDraft.setValue("publication", publication);
     if (response.volume) {
-      entityDraft.setValue("volume", response.volume);
+      paperEntityDraft.setValue("volume", response.volume);
+    }
+    if (response.issue) {
+      paperEntityDraft.setValue("number", response.issue);
     }
     if (response.page) {
-      entityDraft.setValue("pages", response.page);
+      paperEntityDraft.setValue("pages", response.page);
     }
     if (response.publisher) {
-      entityDraft.setValue(
+      paperEntityDraft.setValue(
         "publisher",
-        response.publisher
+        response.publisher ===
+          "Institute of Electrical and Electronics Engineers (IEEE)"
+          ? "IEEE"
+          : response.publisher
       );
     }
-
+    return paperEntityDraft;
 
 ```
 
-The `parsingProcess` is very easy to understand. It just parses the `rawResponse` and assign corresponding values to the `entityDraft`.
+The `parsingProcess` is very easy to understand. It just parses the `rawResponse` and assign corresponding values to the `paperEntityDraft`.
 
-Here you can use `console.log(rawResponse)` and `console.log(entityDraft)` in this function to output the structure of these to input variables. You can find the log in the developer tools window (`option+cmd+I`).
+Here you can use `console.log(rawResponse)` and `console.log(paperEntityDraft)` in this function to output the structure of these to input variables. You can find the log in the developer tools window (`option+cmd+I`).
 
 
 ## Args
 
-You may need some configurable args in your scraper. For example, some database APIs, such as the IEEE xplore, may require some APIkeys. Here, you can access the args in your configuration as:
+You may need some configurable args in your scraper. For example, some database APIs, such as the IEEE xplore, may require a APIkey. Here, you can access the args in your configuration as:
 
 ```javascript
-const ieeeAPIKey = this.preference.get("scrapers").find((scraperPref) => scraperPref.name === "ieee").args;
+const ieeeAPIKey = (this.preference.get("scrapers")["ieee"]?.args ?? "";
 ```
-
-If your args is a stringified JSON object: `{APIKEY: xxxxx}`, you can parse it here:
-
-```javascript
-const ieeeAPIKey = JSON.parse(this.preference.get("scrapers").find((scraperPref) => scraperPref.name === "ieee").args).APIKEY;
-```
-
 
 ## Use custom scraper to implement auto tagger
 
@@ -144,41 +145,43 @@ This section introduces how to use the custom scraper feature to implement a aut
 ### Args
 `{"semi-supervised":"semi-supervised", "segmentation":"segmentation", "detection":"detection"}`
 
-You can define your own rule: {"keywords":"tag name"}
+You can define your own rules: {"keywords":"tag name"}
 
 ### preProcess
 ```javascript
-enable = !entityDraft.tags && this.getEnable("auto-tagger");
+enable = paperEntityDraft.tags.length === 0 && this.getEnable("auto-tagger");
 ```
 
 ### Parsing Process
 ```javascript
-const tagMap = JSON.parse(this.preference.get("scrapers").find((scraperPref) => scraperPref.name === "auto-tagger").args);
+const tagMap = JSON.parse(this.preference.get("scrapers")["auto-tagger"].args);
 
-const title = entityDraft.title.toLowerCase();
+const title = paperEntityDraft.title.toLowerCase();
     
 let autoTags = []
 for (const [key, tag] of Object.entries(tagMap)) {
 
   if (title.includes(key.toLowerCase())) {
-    autoTags.push(tag)
+    autoTags.push(new PaperTag(tag, 1))
   }
 }
 
-const autoTagsStr = autoTags.join('; ')
-
-entityDraft.setValue("tags", autoTagsStr);
+paperEntityDraft.setValue("tags", autoTags);
 ```
 
 ### ScrapeImpl
 
 ```javascript
+
 const { scrapeURL, headers, enable } = this.preProcess(
-  entityDraft
+  paperEntityDraft
 );
 
 if (enable) {
-  entityDraft = this.parsingProcess('', entityDraft);
+  return this.parsingProcess('', paperEntityDraft);
+} else {
+  return paperEntityDraft;
 }
+
 ```
 ***
