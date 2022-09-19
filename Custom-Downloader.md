@@ -3,7 +3,7 @@ This page introduce how to setup your custom downloader.
 If the [builtin PDF downloaders](https://github.com/GeoffreyChen777/paperlib/tree/electron/packages/preload/repositories/downloader-repository/) are not suitable for your research, you can write your own downloader.
 
 ## Design
-A PDF downloader consists of three main functions: `preProcess`, `queryProcess`, and `downloadImpl`. The return values of the `preProcess` function usually are three elements: `queryUrl, headers, enable`. `queryProcess` request the `queryUrl` to get the real download url. This `entityDraft` will go through all enabled downloaders until the PDF is downloaded. `downloadImpl` firstly calls the `preProcess`, then does the network requesting, and finally download the PDF.
+A PDF downloader consists of three main functions: `preProcess`, `queryProcess`, and `downloadImpl`. The return values of the `preProcess` function usually are three elements: `queryUrl, headers, enable`. `queryProcess` request the `queryUrl` to get the real download url. This `paperEntityDraft` will go through all enabled downloaders until the PDF is downloaded. `downloadImpl` firstly calls the `preProcess`, then does the network requesting, and finally download the PDF.
 
 ## Add a custom downloader
 
@@ -15,19 +15,19 @@ The default `downloadImpl` function is:
 
 ```javascript
     const { queryUrl, headers, enable } = this.preProcess(
-    entityDraft
+    paperEntityDraft
   );
 
   if (enable) {
     const agent = this.getProxyAgent();
-    const downloadUrl = await this.queryProcess(queryUrl, headers, entityDraft);
+    const downloadUrl = await this.queryProcess(queryUrl, headers, paperEntityDraft);
     if (downloadUrl) {
       this.sharedState.set("viewState.processInformation", "Downloading...");
       const downloadedUrl = await downloadPDFs([downloadUrl], agent);
 
       if (downloadedUrl.length > 0) {
-        entityDraft.mainURL = downloadedUrl[0];
-        return entityDraft;
+        paperEntityDraft.mainURL = downloadedUrl[0];
+        return paperEntityDraft;
       } else {
         return null;
       }
@@ -47,10 +47,10 @@ Let's use the [built-in ArXiv downloader](https://github.com/GeoffreyChen777/pap
 
 ```javascript
 
-        const enable = entityDraft.arxiv !== "" && this.getEnable("arxiv");
+        const enable = paperEntityDraft.arxiv !== "" && this.getEnable("arxiv");
 
     let queryUrl;
-    queryUrl = `https://arxiv.org/pdf/${entityDraft.arxiv}.pdf`;
+    queryUrl = `https://arxiv.org/pdf/${paperEntityDraft.arxiv}.pdf`;
 
     const headers = {
       "user-agent":
@@ -66,7 +66,7 @@ Let's use the [built-in ArXiv downloader](https://github.com/GeoffreyChen777/pap
 
 ```
 
-This function firstly determines whether this downloader should be enabled or not. Here, if the `entityDraft` has a valid `arxiv` property and you've enabled this downloader in the preference window, the `enable` would be `true`.
+This function firstly determines whether this downloader should be enabled or not. Here, if the `paperEntityDraft` has a valid `arxiv` property and you've enabled this downloader in the preference window, the `enable` would be `true`.
 
 After that, we construct the `queryUrl`. 
 
