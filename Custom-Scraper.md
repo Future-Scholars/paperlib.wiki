@@ -162,7 +162,7 @@ let autoTags = []
 for (const [key, tag] of Object.entries(tagMap)) {
 
   if (title.includes(key.toLowerCase())) {
-    autoTags.push(new PaperTag(tag, 1))
+    autoTags.push(new this.tagClass(tag, 1))
   }
 }
 
